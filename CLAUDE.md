@@ -85,6 +85,10 @@ Unlike every other block, `News_Block_Controller` pulls posts over REST from the
 
 Two extra webpack entries in [webpack.config.js](webpack.config.js) compile `assets/scss/blocks/*.scss` into `build/css/`, attached to _core_ blocks via `wp_enqueue_block_style()` in `Assets_Subscriber` (`core/post-terms`, `outermost/social-sharing`).
 
+### Lifecycle
+
+`Lifecycle` holds the activation and deactivation callbacks, which plugin.php registers, and the uninstall routine, which `uninstall.php` calls. WordPress loads `uninstall.php` without plugin.php, so `Lifecycle` must not use the `UCSC_*` constants. Activation runs after `init`, so `Lifecycle::activate()` registers the Photo of the Week post type itself before it flushes rewrite rules. `Lifecycle::transient_prefixes()` lists every News block transient key prefix. If you add a transient, add its prefix there, or deactivation and uninstall leave it behind.
+
 ### Templates and core-block filtering (news sites only)
 
 `Template\Block_Templates` registers each `src/views/templates/<slug>.html` with `register_block_template()` as `ucsc-custom-functionality//<slug>` (WordPress 6.7+; does nothing on older versions). The slugs are template-hierarchy slugs (`single-post`, `archive-photo_of_the_week`), so core selects them, and the file name must match the slug. A theme file with the same slug overrides the plugin template. Site Editor edits are saved by core under the active theme. Sites upgraded from versions before #109 still have `wp_template` posts `post-single` and `photo-of-the-week-archive` under `ucsc-2022`, which no longer apply.
