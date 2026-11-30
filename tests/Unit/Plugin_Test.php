@@ -32,6 +32,8 @@ class Plugin_Test extends Test_Case {
 		Functions\when( 'plugin_dir_url' )->justReturn( 'https://example.test/wp-content/plugins/ucsc-custom-functionality/' );
 		Functions\when( 'get_file_data' )->justReturn( [ 'Version' => '0.0.0' ] );
 		Functions\when( 'add_shortcode' )->justReturn( true );
+		Functions\when( 'register_activation_hook' )->justReturn( null );
+		Functions\when( 'register_deactivation_hook' )->justReturn( null );
 
 		require_once dirname( __DIR__, 2 ) . '/plugin.php';
 	}
