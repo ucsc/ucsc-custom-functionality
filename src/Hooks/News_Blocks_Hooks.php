@@ -22,7 +22,7 @@ use UCSC\Blocks\Traits\With_Posted_Input;
  * transients for 30 minutes — the taxonomy list under the taxonomies field
  * key, and each taxonomy's full, unfiltered term list under the terms field
  * key suffixed with the taxonomy's REST base. When the editor dropdowns look
- * stale, those transients are what to delete.
+ * stale, clear them with the button on the plugin settings page.
  */
 class News_Blocks_Hooks {
 

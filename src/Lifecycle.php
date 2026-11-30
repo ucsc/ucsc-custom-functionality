@@ -104,17 +104,18 @@ class Lifecycle {
 	/**
 	 * Delete every News block transient.
 	 *
+	 * Called on deactivation, on uninstall, and from the settings page.
+	 *
 	 * With transients in the options table, every key the News block writes
 	 * is found by prefix and deleted. With an external object cache, keys
-	 * cannot be listed, so only the taxonomy list is deleted. The other
-	 * entries expire on their own within a day.
+	 * cannot be listed, so only the editor dropdown caches are deleted. The
+	 * posts caches expire on their own within a day.
 	 *
 	 * @return void
 	 */
 	public static function purge_transients(): void {
-		delete_transient( self::taxonomies_transient() );
-
 		if ( wp_using_ext_object_cache() ) {
+			self::purge_dropdown_transients();
 			return;
 		}
 
@@ -184,6 +185,27 @@ class Lifecycle {
 	protected static function uninstall_site(): void {
 		self::purge_transients();
 		self::delete_legacy_templates();
+	}
+
+	/**
+	 * Delete the cached taxonomy list and the term list of each taxonomy in it.
+	 *
+	 * The taxonomy list is keyed by REST base, and each term list key ends
+	 * with its REST base, so the term list keys are read from the taxonomy
+	 * list before it is deleted. Key composition matches News_Blocks_Hooks.
+	 *
+	 * @return void
+	 */
+	protected static function purge_dropdown_transients(): void {
+		$taxonomies = get_transient( self::taxonomies_transient() );
+
+		if ( is_array( $taxonomies ) ) {
+			foreach ( array_keys( $taxonomies ) as $rest_base ) {
+				delete_transient( News_Block::NAME . '_' . News_Block::TAX_ITEMS . '_' . $rest_base );
+			}
+		}
+
+		delete_transient( self::taxonomies_transient() );
 	}
 
 	/**
