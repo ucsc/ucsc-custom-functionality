@@ -187,6 +187,8 @@ class Lifecycle_Test extends Test_Case {
 	 * @return void
 	 */
 	public function test_deactivate_unregisters_flushes_and_purges(): void {
+		$this->wpdb->rows = [ '_transient_news_query_block_taxonomies' ];
+
 		$calls = [];
 		Functions\when( 'post_type_exists' )->justReturn( true );
 		Functions\when( 'unregister_post_type' )->alias(
@@ -223,6 +225,7 @@ class Lifecycle_Test extends Test_Case {
 	 */
 	public function test_purge_deletes_every_news_block_transient(): void {
 		$this->wpdb->rows = [
+			'_transient_news_query_block_taxonomies',
 			'_transient_news_query_block_taxonomy_items_categories',
 			'_transient_news_items_categories_1_2',
 			'_transient_stale_news_items_categories_1_2',
@@ -265,12 +268,48 @@ class Lifecycle_Test extends Test_Case {
 
 	/**
 	 * With an external object cache the options table holds no transients,
-	 * so it is not queried.
+	 * so it is not queried. The term list keys are read from the cached
+	 * taxonomy list, which is deleted last.
 	 *
 	 * @return void
 	 */
-	public function test_purge_skips_the_options_table_with_an_object_cache(): void {
+	public function test_purge_clears_dropdowns_with_an_object_cache(): void {
+		$deleted = [];
 		Functions\when( 'wp_using_ext_object_cache' )->justReturn( true );
+		Functions\when( 'get_transient' )->justReturn(
+			[
+				'categories' => 'Categories',
+				'tags'       => 'Tags',
+			]
+		);
+		Functions\when( 'delete_transient' )->alias(
+			static function ( string $key ) use ( &$deleted ): void {
+				$deleted[] = $key;
+			}
+		);
+
+		Lifecycle::purge_transients();
+
+		$this->assertSame(
+			[
+				'news_query_block_taxonomy_items_categories',
+				'news_query_block_taxonomy_items_tags',
+				'news_query_block_taxonomies',
+			],
+			$deleted
+		);
+		$this->assertFalse( $this->wpdb->queried );
+	}
+
+	/**
+	 * With an object cache and no cached taxonomy list, only the taxonomy
+	 * key is deleted.
+	 *
+	 * @return void
+	 */
+	public function test_purge_with_an_object_cache_and_no_taxonomy_list(): void {
+		Functions\when( 'wp_using_ext_object_cache' )->justReturn( true );
+		Functions\when( 'get_transient' )->justReturn( false );
 		Functions\expect( 'delete_transient' )->once()->with( 'news_query_block_taxonomies' );
 
 		Lifecycle::purge_transients();
@@ -322,6 +361,7 @@ class Lifecycle_Test extends Test_Case {
 			}
 		);
 		Functions\when( 'wp_using_ext_object_cache' )->justReturn( true );
+		Functions\when( 'get_transient' )->justReturn( false );
 		Functions\when( 'delete_transient' )->justReturn( true );
 		Functions\when( 'get_posts' )->alias(
 			static function () use ( &$calls ): array {
