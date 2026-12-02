@@ -51,14 +51,23 @@ class Lifecycle {
 	 * Without ACF the plugin does not boot, so the post type never exists and
 	 * is not registered here either.
 	 *
+	 * On network activation, the rules of the other sites are deleted. Each
+	 * site rebuilds them on its next request, with the plugin active.
+	 *
+	 * @param bool $network_wide Whether the plugin is activated for the network.
+	 *
 	 * @return void
 	 */
-	public static function activate(): void {
+	public static function activate( $network_wide = false ): void {
 		if ( self::registers_post_type() && ! post_type_exists( Photo_Of_The_Week::NAME ) ) {
 			( new Photo_Of_The_Week() )->register();
 		}
 
 		flush_rewrite_rules();
+
+		if ( $network_wide && is_multisite() ) {
+			self::for_each_site( [ self::class, 'reset_rewrite_rules' ], true );
+		}
 	}
 
 	/**
@@ -67,15 +76,33 @@ class Lifecycle {
 	 * The post type is still registered during the deactivation request, so
 	 * it is unregistered first. Otherwise the flush writes its rules back.
 	 *
+	 * On network deactivation, the other sites have their caches cleared and
+	 * their rules deleted. Each site rebuilds its rules on its next request,
+	 * with the plugin inactive. The current site's post type is unregistered
+	 * here, but the other sites' post types are not, so a flush there would
+	 * write the rules back.
+	 *
+	 * @param bool $network_wide Whether the plugin is deactivated for the network.
+	 *
 	 * @return void
 	 */
-	public static function deactivate(): void {
+	public static function deactivate( $network_wide = false ): void {
 		if ( post_type_exists( Photo_Of_The_Week::NAME ) ) {
 			unregister_post_type( Photo_Of_The_Week::NAME );
 		}
 
 		flush_rewrite_rules();
 		self::purge_transients();
+
+		if ( $network_wide && is_multisite() ) {
+			self::for_each_site(
+				static function (): void {
+					self::reset_rewrite_rules();
+					self::purge_transients();
+				},
+				true
+			);
+		}
 	}
 
 	/**
@@ -89,22 +116,26 @@ class Lifecycle {
 			return;
 		}
 
-		foreach ( get_sites(
-			[
-				'fields' => 'ids',
-				'number' => 0,
-			]
-		) as $site_id ) {
-			switch_to_blog( (int) $site_id );
-			self::uninstall_site();
-			restore_current_blog();
-		}
+		self::for_each_site( [ self::class, 'uninstall_site' ] );
+	}
+
+	/**
+	 * Delete the current site's rewrite rules, so its next request rebuilds them.
+	 *
+	 * The flush_rewrite_rules() function is not used, because after
+	 * switch_to_blog() it builds the rules from the permalink settings and
+	 * post types of the site that runs the request.
+	 *
+	 * @return void
+	 */
+	protected static function reset_rewrite_rules(): void {
+		delete_option( 'rewrite_rules' );
 	}
 
 	/**
 	 * Delete every News block transient.
 	 *
-	 * Called on deactivation, on uninstall, and from the settings page.
+	 * Called on deactivation and on uninstall.
 	 *
 	 * With transients in the options table, every key the News block writes
 	 * is found by prefix and deleted. With an external object cache, keys
@@ -174,6 +205,34 @@ class Lifecycle {
 
 		foreach ( $post_ids as $post_id ) {
 			wp_delete_post( (int) $post_id, true );
+		}
+	}
+
+	/**
+	 * Run a callback in the context of each site of the network.
+	 *
+	 * @param callable $callback     Called with no arguments, once for each site.
+	 * @param bool     $skip_current Whether to skip the current site.
+	 *
+	 * @return void
+	 */
+	protected static function for_each_site( callable $callback, bool $skip_current = false ): void {
+		$current = get_current_blog_id();
+		$sites   = get_sites(
+			[
+				'fields' => 'ids',
+				'number' => 0,
+			]
+		);
+
+		foreach ( $sites as $site_id ) {
+			if ( $skip_current && (int) $site_id === $current ) {
+				continue;
+			}
+
+			switch_to_blog( (int) $site_id );
+			$callback();
+			restore_current_blog();
 		}
 	}
 
