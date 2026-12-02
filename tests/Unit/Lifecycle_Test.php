@@ -349,6 +349,7 @@ class Lifecycle_Test extends Test_Case {
 	public function test_uninstall_cleans_every_site_on_multisite(): void {
 		$calls = [];
 		Functions\when( 'is_multisite' )->justReturn( true );
+		Functions\when( 'get_current_blog_id' )->justReturn( 1 );
 		Functions\when( 'get_sites' )->justReturn( [ 1, 2 ] );
 		Functions\when( 'switch_to_blog' )->alias(
 			static function ( int $id ) use ( &$calls ): void {
@@ -373,5 +374,126 @@ class Lifecycle_Test extends Test_Case {
 		Lifecycle::uninstall();
 
 		$this->assertSame( [ 'switch:1', 'templates', 'restore', 'switch:2', 'templates', 'restore' ], $calls );
+	}
+
+	/**
+	 * Network deactivation cleans the current site directly, then resets
+	 * the rules and clears the caches of each other site in its own context.
+	 *
+	 * @return void
+	 */
+	public function test_network_deactivate_cleans_every_site(): void {
+		$calls = $this->record_multisite_calls();
+		Functions\when( 'post_type_exists' )->justReturn( true );
+		Functions\when( 'unregister_post_type' )->alias(
+			static function () use ( &$calls ): void {
+				$calls[] = 'unregister';
+			}
+		);
+
+		Lifecycle::deactivate( true );
+
+		$this->assertSame(
+			[
+				'unregister',
+				'flush',
+				'purge',
+				'switch:2',
+				'delete_option:rewrite_rules',
+				'purge',
+				'restore',
+				'switch:3',
+				'delete_option:rewrite_rules',
+				'purge',
+				'restore',
+			],
+			$calls->getArrayCopy()
+		);
+	}
+
+	/**
+	 * Network activation flushes the current site and resets the rules of
+	 * each other site, which rebuild them with the plugin active.
+	 *
+	 * @return void
+	 */
+	public function test_network_activate_resets_rules_on_every_site(): void {
+		$calls = $this->record_multisite_calls();
+		Functions\when( 'post_type_exists' )->justReturn( false );
+
+		Lifecycle::activate( true );
+
+		$this->assertSame(
+			[
+				'flush',
+				'switch:2',
+				'delete_option:rewrite_rules',
+				'restore',
+				'switch:3',
+				'delete_option:rewrite_rules',
+				'restore',
+			],
+			$calls->getArrayCopy()
+		);
+	}
+
+	/**
+	 * Deactivation on one site of a network leaves the other sites alone.
+	 *
+	 * @return void
+	 */
+	public function test_site_deactivate_on_multisite_cleans_only_the_current_site(): void {
+		$calls = $this->record_multisite_calls();
+		Functions\when( 'post_type_exists' )->justReturn( false );
+
+		Lifecycle::deactivate( false );
+
+		$this->assertSame( [ 'flush', 'purge' ], $calls->getArrayCopy() );
+	}
+
+	/**
+	 * Stub a three-site network, with site 1 current, and record the calls
+	 * that change state.
+	 *
+	 * A purge with an object cache and no cached taxonomy list deletes one
+	 * key, so each purge is recorded as one call.
+	 *
+	 * @return \ArrayObject<int, string>
+	 */
+	private function record_multisite_calls(): \ArrayObject {
+		$calls = new \ArrayObject();
+
+		Functions\when( 'is_multisite' )->justReturn( true );
+		Functions\when( 'get_current_blog_id' )->justReturn( 1 );
+		Functions\when( 'get_sites' )->justReturn( [ 1, 2, 3 ] );
+		Functions\when( 'switch_to_blog' )->alias(
+			static function ( int $id ) use ( $calls ): void {
+				$calls[] = 'switch:' . $id;
+			}
+		);
+		Functions\when( 'restore_current_blog' )->alias(
+			static function () use ( $calls ): void {
+				$calls[] = 'restore';
+			}
+		);
+		Functions\when( 'delete_option' )->alias(
+			static function ( string $name ) use ( $calls ): void {
+				$calls[] = 'delete_option:' . $name;
+			}
+		);
+		Functions\when( 'flush_rewrite_rules' )->alias(
+			static function () use ( $calls ): void {
+				$calls[] = 'flush';
+			}
+		);
+		Functions\when( 'wp_using_ext_object_cache' )->justReturn( true );
+		Functions\when( 'get_transient' )->justReturn( false );
+		Functions\when( 'delete_transient' )->alias(
+			static function () use ( $calls ): void {
+				$calls[] = 'purge';
+			}
+		);
+
+		return $calls;
 	}
 }
