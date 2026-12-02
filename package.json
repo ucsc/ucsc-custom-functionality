@@ -46,6 +46,7 @@
         "lib",
         "languages",
         "plugin.php",
+        "uninstall.php",
         "README.md",
         "CHANGELOG.md",
         "LICENSE"
