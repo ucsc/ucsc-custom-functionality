@@ -77,13 +77,17 @@ The path in those constants **must match the `src/views/` directory name** — w
 
 ### The News block is remote
 
-Unlike every other block, `News_Block_Controller` pulls posts over REST from the news site via `Request\News_Request`, which picks its base URL from `wp_get_environment_type()` (production → `news.ucsc.edu`, staging/development → the Pantheon envs). Taxonomy/term choices for the editor are loaded through `Hooks\News_Blocks_Hooks` and cached in transients for 30 minutes, keyed by field key. When editor dropdowns look stale, delete those transients.
+Unlike every other block, `News_Block_Controller` pulls posts over REST from the news site via `Request\News_Request`, which picks its base URL from `wp_get_environment_type()` (production → `news.ucsc.edu`, staging/development → the Pantheon envs). Taxonomy/term choices for the editor are loaded through `Hooks\News_Blocks_Hooks` and cached in transients for 30 minutes, keyed by field key. When editor dropdowns look stale, delete those transients. Deactivating the plugin keeps them; uninstall deletes them through `Lifecycle::purge_transients()`.
 
 ### Assets
 
 `Assets\Assets_Enqueuer` does not enqueue per registered class — it scans `WP_Block_Type_Registry` for names containing `ucsc-custom-functionality/`, then loads `build/views/<last-segment-of-block-name>/index.asset.php` for version/deps. So the block.json slug's last segment must also match the build directory name.
 
 Two extra webpack entries in [webpack.config.js](webpack.config.js) compile `assets/scss/blocks/*.scss` into `build/css/`, attached to _core_ blocks via `wp_enqueue_block_style()` in `Assets_Subscriber` (`core/post-terms`, `outermost/social-sharing`).
+
+### Lifecycle
+
+`Lifecycle` holds the activation and deactivation callbacks, which plugin.php registers, and the uninstall routine, which `uninstall.php` calls. WordPress loads `uninstall.php` without plugin.php, so `Lifecycle` must not use the `UCSC_*` constants. Activation runs after `init`, so `Lifecycle::activate()` registers the Photo of the Week post type itself before it flushes rewrite rules. `Lifecycle::transient_prefixes()` lists every News block transient key prefix. If you add a transient, add its prefix there, or uninstall leaves it behind. Deactivation does not delete transients: they all expire within a day.
 
 ### Templates and core-block filtering (news sites only)
 

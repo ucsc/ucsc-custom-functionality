@@ -181,7 +181,7 @@ class Core {
 	 * @return void
 	 */
 	protected function templates(): void {
-		if ( ! $this->is_news_site() ) {
+		if ( ! self::is_news_site() ) {
 			return;
 		}
 
@@ -197,7 +197,7 @@ class Core {
 	 * @return void
 	 */
 	protected function subscribers(): void {
-		if ( ! $this->is_news_site() ) {
+		if ( ! self::is_news_site() ) {
 			return;
 		}
 		( new Query_Subscriber() )->init();
@@ -211,7 +211,7 @@ class Core {
 	 * @return void
 	 */
 	protected function object_meta(): void {
-		if ( ! $this->is_news_site() ) {
+		if ( ! self::is_news_site() ) {
 			return;
 		}
 
@@ -224,7 +224,7 @@ class Core {
 	 * @return void
 	 */
 	protected function post_types(): void {
-		if ( ! $this->is_news_site() ) {
+		if ( ! self::is_news_site() ) {
 			return;
 		}
 
@@ -254,7 +254,7 @@ class Core {
 				( new News_Blocks_Hooks() )->hooks();
 				( new Assets_Subscriber() )->register();
 
-				if ( ! $this->is_news_site() ) {
+				if ( ! self::is_news_site() ) {
 					return;
 				}
 
@@ -286,7 +286,7 @@ class Core {
 				);
 				wp_enqueue_script( 'ucsc-news-block-scripts' );
 
-				if ( ! $this->is_news_site() ) {
+				if ( ! self::is_news_site() ) {
 					return;
 				}
 
@@ -323,7 +323,7 @@ class Core {
 			( new $block_class() )->init();
 		}
 
-		if ( ! $this->is_news_site() ) {
+		if ( ! self::is_news_site() ) {
 			return;
 		}
 
@@ -339,11 +339,12 @@ class Core {
 	/**
 	 * Whether this install is the news site.
 	 *
-	 * Single gate for every news-only feature.
+	 * Single gate for every news-only feature. Static, so the lifecycle
+	 * hooks can call it without booting the plugin.
 	 *
 	 * @return bool
 	 */
-	private function is_news_site(): bool {
+	public static function is_news_site(): bool {
 		return defined( 'UCSC_NEWS_SITE' ) && UCSC_NEWS_SITE;
 	}
 }

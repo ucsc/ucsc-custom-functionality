@@ -33,8 +33,8 @@ abstract class Post_Types {
 	/**
 	 * Register the post type.
 	 *
-	 * Must run on init. Note that nothing flushes rewrite rules, so a new post
-	 * type's permalinks 404 until they are re-saved; tracked in #108.
+	 * Must run on init. Rewrite rules are flushed on activation and
+	 * deactivation by Lifecycle, not here.
 	 *
 	 * @return void
 	 */

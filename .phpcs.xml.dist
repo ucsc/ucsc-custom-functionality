@@ -9,6 +9,7 @@
 	directory to process."
 	-->
 	<file>plugin.php</file>
+	<file>uninstall.php</file>
 	<file>lib</file>
 	<file>src</file>
 	<file>tests</file>
