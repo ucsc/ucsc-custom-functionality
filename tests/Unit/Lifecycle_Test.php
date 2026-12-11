@@ -182,13 +182,11 @@ class Lifecycle_Test extends Test_Case {
 
 	/**
 	 * Deactivation unregisters the post type before the flush, so its rules
-	 * are not written back, and clears the caches.
+	 * are not written back. The News block transients are kept.
 	 *
 	 * @return void
 	 */
-	public function test_deactivate_unregisters_flushes_and_purges(): void {
-		$this->wpdb->rows = [ '_transient_news_query_block_taxonomies' ];
-
+	public function test_deactivate_unregisters_and_flushes_without_purging(): void {
 		$calls = [];
 		Functions\when( 'post_type_exists' )->justReturn( true );
 		Functions\when( 'unregister_post_type' )->alias(
@@ -201,20 +199,12 @@ class Lifecycle_Test extends Test_Case {
 				$calls[] = 'flush';
 			}
 		);
-		Functions\when( 'wp_using_ext_object_cache' )->justReturn( false );
-		Functions\when( 'delete_transient' )->alias(
-			static function ( string $key ) use ( &$calls ): void {
-				$calls[] = 'delete:' . $key;
-			}
-		);
+		Functions\expect( 'delete_transient' )->never();
 
 		Lifecycle::deactivate();
 
-		$this->assertSame(
-			[ 'unregister:photo_of_the_week', 'flush', 'delete:news_query_block_taxonomies' ],
-			$calls
-		);
-		$this->assertTrue( $this->wpdb->queried );
+		$this->assertSame( [ 'unregister:photo_of_the_week', 'flush' ], $calls );
+		$this->assertFalse( $this->wpdb->queried );
 	}
 
 	/**
@@ -377,12 +367,13 @@ class Lifecycle_Test extends Test_Case {
 	}
 
 	/**
-	 * Network deactivation cleans the current site directly, then resets
-	 * the rules and clears the caches of each other site in its own context.
+	 * Network deactivation flushes the current site directly, then resets
+	 * the rules of each other site in its own context. No transient is
+	 * deleted on any site.
 	 *
 	 * @return void
 	 */
-	public function test_network_deactivate_cleans_every_site(): void {
+	public function test_network_deactivate_resets_rules_on_every_site(): void {
 		$calls = $this->record_multisite_calls();
 		Functions\when( 'post_type_exists' )->justReturn( true );
 		Functions\when( 'unregister_post_type' )->alias(
@@ -397,14 +388,11 @@ class Lifecycle_Test extends Test_Case {
 			[
 				'unregister',
 				'flush',
-				'purge',
 				'switch:2',
 				'delete_option:rewrite_rules',
-				'purge',
 				'restore',
 				'switch:3',
 				'delete_option:rewrite_rules',
-				'purge',
 				'restore',
 			],
 			$calls->getArrayCopy()
@@ -442,21 +430,21 @@ class Lifecycle_Test extends Test_Case {
 	 *
 	 * @return void
 	 */
-	public function test_site_deactivate_on_multisite_cleans_only_the_current_site(): void {
+	public function test_site_deactivate_on_multisite_flushes_only_the_current_site(): void {
 		$calls = $this->record_multisite_calls();
 		Functions\when( 'post_type_exists' )->justReturn( false );
 
 		Lifecycle::deactivate( false );
 
-		$this->assertSame( [ 'flush', 'purge' ], $calls->getArrayCopy() );
+		$this->assertSame( [ 'flush' ], $calls->getArrayCopy() );
 	}
 
 	/**
 	 * Stub a three-site network, with site 1 current, and record the calls
 	 * that change state.
 	 *
-	 * A purge with an object cache and no cached taxonomy list deletes one
-	 * key, so each purge is recorded as one call.
+	 * A deleted transient is recorded as a purge, so a test fails if
+	 * activation or deactivation deletes one.
 	 *
 	 * @return \ArrayObject<int, string>
 	 */

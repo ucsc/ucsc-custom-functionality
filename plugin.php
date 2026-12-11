@@ -109,7 +109,7 @@ if ( ! function_exists( 'ucsc_load_textdomain' ) ) {
 }
 add_action( 'init', 'ucsc_load_textdomain' );
 
-// Rewrite rules and caches. Data removal is in uninstall.php.
+// Rewrite rules. Data removal is in uninstall.php.
 if ( class_exists( \UCSC\Blocks\Lifecycle::class ) ) {
 	register_activation_hook( __FILE__, array( \UCSC\Blocks\Lifecycle::class, 'activate' ) );
 	register_deactivation_hook( __FILE__, array( \UCSC\Blocks\Lifecycle::class, 'deactivate' ) );
