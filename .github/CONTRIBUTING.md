@@ -70,7 +70,7 @@ ucsc-custom-functionality/
 
 | Tool | Version | Notes |
 |------|---------|-------|
-| **PHP** | 8.0+ | Matches the `Requires PHP` plugin header |
+| **PHP** | 8.3+ | Matches the `Requires PHP` plugin header |
 | **Composer** | 2.x | PHP dependency management |
 | **Node.js** | 24 (see `.nvmrc`) | JavaScript tooling |
 | **npm** | bundled with Node | Package management |
@@ -147,7 +147,7 @@ This project follows **WordPress Coding Standards** enforced via PHP CodeSniffer
 - Adhere to [WordPress PHP Coding Standards](https://developer.wordpress.org/coding-standards/wordpress-coding-standards/php/).
 - All functions, classes, and globals **must** be prefixed with `ucsc_` or use the `UCSC\Blocks\` namespace.
 - All PHP files in `lib/` must include a proper file-level docblock (see existing files for examples).
-- Minimum supported versions: **PHP 8.0** and **WordPress 6.9**. These match the `Requires PHP` and `Requires at least` headers in `plugin.php`, the `minimum_supported_wp_version` value in `.phpcs.xml.dist`, the Requirements section of `README.md`, and the header test in `tests/Unit/Plugin_Test.php`. Change them all together.
+- Minimum supported versions: **PHP 8.3** and **WordPress 6.9**. These match the `Requires PHP` and `Requires at least` headers in `plugin.php`, the `minimum_supported_wp_version` value in `.phpcs.xml.dist`, the Requirements section of `README.md`, and the header test in `tests/Unit/Plugin_Test.php`. Change them all together.
 - Use `strict_types=1` declarations in namespaced class files (see `src/Core.php`).
 
 Run the linter before committing:
