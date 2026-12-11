@@ -1,0 +1,76 @@
+# Pull request gate: lint, version header, build and tests.
+#
+# Runs on pull requests to main and on pushes to main. A run on every branch
+# push would repeat the pull request run.
+#
+# One job, so branch protection needs one required check: "gate".
+
+name: CI
+
+on:
+    pull_request:
+        branches:
+            - main
+    push:
+        branches:
+            - main
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    gate:
+        name: gate
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version-file: .nvmrc
+                  cache: npm
+
+            # The declared minimum (Requires PHP in plugin.php).
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: "8.3"
+                  extensions: mbstring
+                  tools: composer:v2
+                  coverage: none
+
+            - name: Get Composer cache directory
+              id: composer-cache
+              run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+            - uses: actions/cache@v6
+              with:
+                  path: ${{ steps.composer-cache.outputs.dir }}
+                  key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+                  restore-keys: composer-${{ runner.os }}-
+
+            - name: Install Composer dependencies
+              run: composer install --no-progress --prefer-dist
+
+            - name: Install npm dependencies
+              run: npm ci
+
+            - name: PHP lint
+              run: composer lint
+
+            - name: JS and CSS lint
+              run: npm run lint
+
+            - name: Version header check
+              run: npx --no-install wordpress-version-updater check plugin.php
+
+            - name: Build
+              run: npm run build
+
+            # After the build: Block_Registration_Test reads build/views/ and
+            # fails, not skips, when CI is set and the build is missing.
+            - name: PHPUnit
+              run: composer test
