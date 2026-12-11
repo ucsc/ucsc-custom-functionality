@@ -8,7 +8,7 @@
  * Author URI:  https://github.com/ucsc
  * License:     GPL2
  * Requires at least: 6.9
- * Requires PHP: 8.0
+ * Requires PHP: 8.3
  * Text Domain: ucsc
  * Domain Path: /languages
  * Update URI: https://github.com/ucsc/ucsc-custom-functionality

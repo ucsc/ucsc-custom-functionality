@@ -70,7 +70,7 @@ ucsc-custom-functionality/
 
 | Tool | Version | Notes |
 |------|---------|-------|
-| **PHP** | 8.0+ | Matches the `Requires PHP` plugin header |
+| **PHP** | 8.3+ | Matches the `Requires PHP` plugin header |
 | **Composer** | 2.x | PHP dependency management |
 | **Node.js** | 24 (see `.nvmrc`) | JavaScript tooling |
 | **npm** | bundled with Node | Package management |
@@ -121,8 +121,8 @@ ucsc-custom-functionality/
 |---------|-------------|
 | `npm run dev` | Start Webpack in watch mode (hot-reloads block assets) |
 | `npm run build` | Production build of block assets into `build/` |
-| `npm run lint:css` | Lint and auto-fix SCSS files in `src/` |
-| `npm run lint:js` | Lint and auto-fix JS files in `src/` |
+| `npm run lint:css` | Lint SCSS files in `src/` and `assets/` (`lint:css:fix` fixes them) |
+| `npm run lint:js` | Lint JS files in `src/` and `assets/` (`lint:js:fix` fixes them) |
 | `npm run lint` | Run both CSS and JS linters |
 | `npm run zip` | Package the plugin into a `.zip` for distribution |
 | `npm run release` | Bump version with `commit-and-tag-version` and generate CHANGELOG entry |
@@ -147,7 +147,7 @@ This project follows **WordPress Coding Standards** enforced via PHP CodeSniffer
 - Adhere to [WordPress PHP Coding Standards](https://developer.wordpress.org/coding-standards/wordpress-coding-standards/php/).
 - All functions, classes, and globals **must** be prefixed with `ucsc_` or use the `UCSC\Blocks\` namespace.
 - All PHP files in `lib/` must include a proper file-level docblock (see existing files for examples).
-- Minimum supported versions: **PHP 8.0** and **WordPress 6.9**. These match the `Requires PHP` and `Requires at least` headers in `plugin.php`, the `minimum_supported_wp_version` value in `.phpcs.xml.dist`, the Requirements section of `README.md`, and the header test in `tests/Unit/Plugin_Test.php`. Change them all together.
+- Minimum supported versions: **PHP 8.3** and **WordPress 6.9**. These match the `Requires PHP` and `Requires at least` headers in `plugin.php`, the `minimum_supported_wp_version` value in `.phpcs.xml.dist`, the Requirements section of `README.md`, and the header test in `tests/Unit/Plugin_Test.php`. Change them all together.
 - Use `strict_types=1` declarations in namespaced class files (see `src/Core.php`).
 
 Run the linter before committing:
@@ -198,17 +198,19 @@ git checkout -b feature/my-new-feature
 ## Submitting a Pull Request
 
 1. Ensure your branch is up to date with `main`.
-2. Run linters and tests and fix any issues:
+2. Run the linters, build, and tests, and fix any issues. Build before
+   `composer test`: the block-registration test reads `build/views/`.
    ```bash
    composer lint
-   composer test
    npm run lint
-   ```
-3. Build assets to confirm nothing is broken:
-   ```bash
    npm run build
+   composer test
    ```
-4. Push your branch and open a Pull Request against `main`.
+3. Push your branch and open a Pull Request against `main`.
+4. The `gate` check (`.github/workflows/ci.yml`) runs the same steps on
+   PHP 8.3 and the Node version in `.nvmrc`, plus
+   `wordpress-version-updater check plugin.php`. A PR must pass it before
+   merge.
 5. Fill out the **PR template** completely:
    - Describe what the PR does or fixes.
    - Include testing instructions and expected outcomes.

@@ -18,8 +18,8 @@ npm install && composer install
 
 npm run dev          # webpack watch
 npm run build        # production build into build/ (required — see "Build output" below)
-npm run lint:js      # eslint + --fix on src/**/*.js
-npm run lint:css     # stylelint + --fix on src/**/*.scss
+npm run lint:js      # eslint on {src,assets}/**/*.js (lint:js:fix to fix)
+npm run lint:css     # stylelint on {src,assets}/**/*.scss (lint:css:fix to fix)
 composer lint        # phpcs (WordPress-Extra + WordPress-Docs, .phpcs.xml.dist)
 composer lint-fix    # phpcbf
 composer test        # phpunit (tests/, phpunit.xml.dist) — needs PHP mbstring
@@ -29,7 +29,9 @@ npm run release      # commit-and-tag-version: bumps package.json, package-lock.
 git push --follow-tags origin main   # tag push triggers .github/workflows/release.yml
 ```
 
-Verification is: `composer lint`, `composer test`, `npm run lint:js`/`lint:css`, `npm run build`, then manual check in a WordPress install.
+Verification is: `composer lint`, `npm run lint`, `npm run build`, `composer test`, then manual check in a WordPress install. Build before `composer test`: `tests/Unit/Block_Registration_Test.php` reads `build/views/` to check that every `Core::BLOCKS_*` path has a built `block.json` named after its directory and a render template in `src/views/`, and that every `src/views/` block is registered. Without a build it skips locally and fails when `CI` is set.
+
+[.github/workflows/ci.yml](.github/workflows/ci.yml) runs those steps, plus `npx --no-install wordpress-version-updater check plugin.php`, as one job (`gate`) on PHP 8.3 and the `.nvmrc` Node, for pull requests to `main` and pushes to `main`. Keep `--no-install`: without it, a missing local binary makes npx fetch the unscoped `wordpress-version-updater` package from the registry, which is not ours.
 
 The PHPUnit suite in `tests/Unit/` runs without WordPress: Brain Monkey stubs the hook API, each test declares the WordPress functions it needs with `Functions\when()`/`expect()`, and `tests/bootstrap.php` holds the few WordPress constants and classes referenced at load time. `tests/Unit/Test_Case.php` gives `wp_unslash()`/`sanitize_key()`/`sanitize_text_field()` working implementations so guard behaviour is exercised, not mocked. Coverage is narrow — it exists for the hardening fixes — so a green run is not a substitute for the manual check.
 
@@ -98,6 +100,6 @@ Two extra webpack entries in [webpack.config.js](webpack.config.js) compile `ass
 ## Conventions
 
 -   `declare(strict_types=1)` on all `src/` files; `lib/` files need a file-level docblock.
--   Text domain is `ucsc`, loaded on `init` by `ucsc_load_textdomain()` in plugin.php. Minimums are PHP 8.0 and WordPress 6.9 (the same as the ucsc-2022 theme): the plugin header, phpcs `minimum_supported_wp_version`, .github/CONTRIBUTING.md, README.md, and the header test in tests/Unit/Plugin_Test.php must agree.
+-   Text domain is `ucsc`, loaded on `init` by `ucsc_load_textdomain()` in plugin.php. Minimums are PHP 8.3 (raised by #111, because PHPUnit 11 needs PHP 8.2 or later and CI runs on the minimum) and WordPress 6.9 (the same as the ucsc-2022 theme): the plugin header, phpcs `minimum_supported_wp_version`, .github/CONTRIBUTING.md, README.md, and the header test in tests/Unit/Plugin_Test.php must agree.
 -   `build/` and `vendor/` are gitignored but both ship in the release zip (`package.json` `files`, `.deployignore`).
 -   Branches: `feature/…`, `fix/…`, `chore/…` off `main`; commit messages follow Conventional Commits (CHANGELOG is generated from them).
