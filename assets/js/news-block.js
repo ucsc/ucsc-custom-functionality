@@ -1,3 +1,4 @@
+/* global acf, jQuery */
 ( function ( $ ) {
 	$( document ).ready( function () {
 		if ( typeof acf === 'undefined' ) {
@@ -9,7 +10,7 @@
 		// the callback, so `field.$el` would be undefined.
 		acf.addFilter(
 			'select2_ajax_data',
-			function ( data, args, $input, field, instance ) {
+			function ( data, args, $input, field ) {
 				if (
 					! data.field_key ||
 					data.field_key !== 'news_query_block_taxonomy_items'
