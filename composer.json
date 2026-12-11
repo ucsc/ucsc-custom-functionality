@@ -2,6 +2,9 @@
     "name": "ucsc/custom-functionality",
     "description": "UCSC Custom Functionality WordPress Plugin",
     "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.3"
+    },
     "require-dev": {
         "wp-coding-standards/wpcs": "^3.1",
         "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
@@ -16,6 +19,9 @@
     "config": {
         "allow-plugins": {
             "dealerdirect/phpcodesniffer-composer-installer": true
+        },
+        "platform": {
+            "php": "8.3"
         }
     },
     "autoload": {
