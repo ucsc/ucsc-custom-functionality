@@ -89,6 +89,23 @@ class Block_Registration_Test extends TestCase {
 	}
 
 	/**
+	 * Each registry key is a class that can be loaded, except PHOTOS_LOOP,
+	 * which has no field-group class. Core::init_blocks() registers a block
+	 * whose class is missing without its fields, with no error.
+	 *
+	 * @return void
+	 */
+	public function test_registry_keys_are_loadable_classes(): void {
+		foreach ( array_keys( array_merge( Core::BLOCKS_PUBLIC, Core::BLOCKS_NEWS_ONLY ) ) as $block_class ) {
+			if ( Core::PHOTOS_LOOP === $block_class ) {
+				continue;
+			}
+
+			$this->assertTrue( class_exists( $block_class ), "Core registers {$block_class}, but the class does not exist." );
+		}
+	}
+
+	/**
 	 * Each registered block has the render template that render_template()
 	 * includes from src/views/.
 	 *
