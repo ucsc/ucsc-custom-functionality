@@ -73,7 +73,7 @@
 	</rule>
 
 	<!--
-	src/ targets PHP 8.0+ (declare(strict_types=1), union types) and uses short
+	src/ targets PHP 8.3+ (declare(strict_types=1), union types) and uses short
 	array syntax throughout, by convention. Enforcing long arrays there would
 	rewrite ~280 literals to no benefit. lib/ stays fully checked.
 	-->
@@ -129,7 +129,7 @@
 	https://github.com/PHPCompatibility/PHPCompatibility
 	-->
 	<!--
-	<config name="testVersion" value="5.2-"/>
+	<config name="testVersion" value="8.3-"/>
 	<rule ref="PHPCompatibilityWP"/>
 	-->
 
