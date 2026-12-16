@@ -22,7 +22,8 @@
         },
         "platform": {
             "php": "8.3"
-        }
+        },
+        "platform-check": false
     },
     "autoload": {
         "psr-4": {
