@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2026.12.17](https://github.com/ucsc/ucsc-custom-functionality/compare/v2026.11.1...v2026.12.17) (2026-12-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* WordPress does not activate or update the plugin on
+PHP below 8.3.
+
+### Features
+
+* add CI gate and raise the minimum PHP version to 8.3 ([#149](https://github.com/ucsc/ucsc-custom-functionality/issues/149)) ([db26a72](https://github.com/ucsc/ucsc-custom-functionality/commit/db26a725e9421a9a2913b13483c72197d16ee010)), closes [#111](https://github.com/ucsc/ucsc-custom-functionality/issues/111)
+* **plugin:** add activation, deactivation and uninstall hooks ([#148](https://github.com/ucsc/ucsc-custom-functionality/issues/148)) ([c77c257](https://github.com/ucsc/ucsc-custom-functionality/commit/c77c2575b6778ee47ab2a2633379a97a5ad83a3e))
+
+
+### Bug Fixes
+
+* **plugin:** declare PHP/WP minimums, Update URI, load text domain ([#144](https://github.com/ucsc/ucsc-custom-functionality/issues/144)) ([a8f6904](https://github.com/ucsc/ucsc-custom-functionality/commit/a8f690482e772c32f23770b33397f8aa030cf8c1)), closes [#27](https://github.com/ucsc/ucsc-custom-functionality/issues/27) [#110](https://github.com/ucsc/ucsc-custom-functionality/issues/110)
+
 ## [2026.11.1](https://github.com/ucsc/ucsc-custom-functionality/compare/v26.10.7...v2026.11.1) (2026-11-07)
 
 
