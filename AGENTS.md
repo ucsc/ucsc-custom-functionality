@@ -1,14 +1,14 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to agents when working with code in this repository.
 
 ## Project overview
 
-See @README for project overview
+See README.md for project overview
 
 ## Roadmap management
 
-Always check @ROADMAP.md first to understand current priorities and progress.
+Always check ROADMAP.md first to understand current priorities and progress.
 
 ## Commands
 
